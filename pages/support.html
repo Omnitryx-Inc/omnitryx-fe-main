@@ -17,6 +17,9 @@ permalink: /support/
       <input type="hidden" name="client" value="omnitryx">
   		<input type="hidden" name="form_type" value="support">
 
+      <!-- Honeypot: hidden from humans, filled by bots -->
+      <input type="text" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
+
       <label>Your Name</label>
       <input type="text" name="name" placeholder="John Doe" required />
 
@@ -38,10 +41,22 @@ permalink: /support/
 </main>
 
 <script>
+var formLoadedAt = Date.now();
+
 document.querySelector('.contact-form').addEventListener('submit', async function(e) {
   e.preventDefault(); // stop default form submission
 
   const formData = Object.fromEntries(new FormData(this).entries());
+
+  // Honeypot: bots fill hidden fields, humans don't
+  // Timing: real humans take more than 3 seconds to fill a form
+  if (formData.website || Date.now() - formLoadedAt < 3000) {
+    this.style.display = 'none';
+    document.getElementById('form-success').style.display = 'block';
+    return;
+  }
+
+  delete formData.website;
 
   try {
     const response = await fetch(this.action, {
